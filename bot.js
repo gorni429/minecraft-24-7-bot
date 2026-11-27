@@ -2,7 +2,25 @@
 const mineflayer = require('mineflayer');
 const { pathfinder } = require('mineflayer-pathfinder');
 const http = require('http');
+const net = require('net');
 
+const socket = new net.Socket();
+
+socket.setTimeout(5000);
+
+socket.connect(63401, '216.75.75.48', () => {
+  console.log('TCP CONNECTION SUCCESS!');
+  socket.destroy();
+});
+
+socket.on('error', err => {
+  console.log('TCP CONNECTION ERROR:', err.message);
+});
+
+socket.on('timeout', () => {
+  console.log('TCP CONNECTION TIMEOUT');
+  socket.destroy();
+});
 // === RENDER HTTP SERVER ===
 const PORT = process.env.PORT || 3000;
 
