@@ -4,8 +4,8 @@ const autoAuth = require('mineflayer-auto-auth');
 
 // === CONFIGURATION ===
 const config = {
-  host: 'SERVER_IP', // <-- Set your server IP here
-  port: 25565,       // <-- Set your server port here
+  host: 'pyrteksmp.play.hosting', // <-- Set your server IP here
+  port:  25930,       // <-- Set your server port here
   username: 'pyrteksmp', // <-- Set your bot username here
   version: '26.3',    // Set to your server version
   autoNightSkip: false, // Set to true to skip night if possible
