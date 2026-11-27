@@ -1,6 +1,21 @@
 
 const mineflayer = require('mineflayer');
 const { pathfinder } = require('mineflayer-pathfinder');
+const http = require('http');
+
+// === RENDER HTTP SERVER ===
+const PORT = process.env.PORT || 3000;
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/plain'
+  });
+  res.end('Minecraft bot is running!');
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`HTTP server listening on port ${PORT}`);
+});
 
 // === CONFIGURATION ===
 const config = {
@@ -14,11 +29,16 @@ const config = {
   antiAfkInterval: 60 * 1000
 };
 
-let reconnectTimer;
 let bot;
+let reconnectTimer;
+let reconnectAttempts = 0;
 
 function createBot() {
   console.log('Connecting to Minecraft server...');
+
+  let afkInterval = null;
+  let jumpTimeout = null;
+  let reconnectScheduled = false;
 
   bot = mineflayer.createBot({
     host: config.host,
@@ -30,36 +50,23 @@ function createBot() {
 
   bot.loadPlugin(pathfinder);
 
-  let afkInterval;
-  let jumpTimeout;
-  let reconnectScheduled = false;
-
-  // === SPAWN ===
-  bot.on('spawn', () => {
-    console.log('Bot spawned in the world!');
-
-    setTimeout(() => {
-      if (bot.player) {
-        bot.chat('xpcraft programmed me');
-      }
-    }, 2000);
-
-    startAntiAfk();
-  });
-
   // === ANTI-AFK ===
   function startAntiAfk() {
     if (!config.antiAfk || afkInterval) return;
 
+    console.log('Anti-AFK enabled.');
+
     afkInterval = setInterval(() => {
-      if (!bot.entity) return;
+      if (!bot || !bot.entity) return;
 
       bot.setControlState('jump', true);
 
-      if (jumpTimeout) clearTimeout(jumpTimeout);
+      if (jumpTimeout) {
+        clearTimeout(jumpTimeout);
+      }
 
       jumpTimeout = setTimeout(() => {
-        if (bot.entity) {
+        if (bot && bot.entity) {
           bot.setControlState('jump', false);
         }
       }, 500);
@@ -75,6 +82,7 @@ function createBot() {
     }, config.antiAfkInterval);
   }
 
+  // === STOP ANTI-AFK ===
   function stopAntiAfk() {
     if (afkInterval) {
       clearInterval(afkInterval);
@@ -86,12 +94,27 @@ function createBot() {
       jumpTimeout = null;
     }
 
-    if (bot.entity) {
+    if (bot && bot.entity) {
       bot.setControlState('jump', false);
     }
   }
 
-  // === AUTO-RESPAWN ===
+  // === SPAWN ===
+  bot.on('spawn', () => {
+    console.log('Bot spawned in the world!');
+
+    reconnectAttempts = 0;
+
+    setTimeout(() => {
+      if (bot && bot.entity) {
+        bot.chat('xpcraft programmed me');
+      }
+    }, 2000);
+
+    startAntiAfk();
+  });
+
+  // === AUTO RESPAWN ===
   bot.on('death', () => {
     console.log('Bot died. Waiting to respawn...');
 
@@ -134,20 +157,22 @@ function createBot() {
     }
   });
 
-  // === LOGGING ===
+  // === LOGIN ===
   bot.on('login', () => {
     console.log('Bot logged in!');
   });
 
+  // === KICK ===
   bot.on('kicked', reason => {
     console.log('Bot kicked:', reason);
   });
 
+  // === ERROR ===
   bot.on('error', err => {
     console.log('Bot error:', err.message);
   });
 
-  // === DISCONNECT & RECONNECT ===
+  // === DISCONNECT ===
   bot.on('end', () => {
     console.log('Bot disconnected.');
 
@@ -155,6 +180,7 @@ function createBot() {
 
     if (!reconnectScheduled) {
       reconnectScheduled = true;
+      reconnectAttempts++;
 
       console.log('Reconnecting in 5 seconds...');
 
@@ -165,4 +191,22 @@ function createBot() {
   });
 }
 
+// === START BOT ===
 createBot();
+
+// === CLEAN SHUTDOWN ===
+process.on('SIGTERM', () => {
+  console.log('Shutting down...');
+
+  clearTimeout(reconnectTimer);
+
+  if (bot) {
+    bot.quit();
+  }
+
+  server.close(() => {
+    process.exit(0);
+  });
+
+  setTimeout(() => process.exit(0), 5000);
+});
