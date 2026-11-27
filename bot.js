@@ -7,7 +7,7 @@ const config = {
   host: 'pyrteksmp.play.hosting', // <-- Set your server IP here
   port:  25930,       // <-- Set your server port here
   username: 'pyrteksmp', // <-- Set your bot username here
-  version: '26.3',    // Set to your server version
+  version: '1.21.3',    // Set to your server version
   autoNightSkip: false, // Set to true to skip night if possible
   antiAfk: true,     // Enable anti-AFK
   antiAfkInterval: 60 * 1000, // ms between anti-AFK actions
