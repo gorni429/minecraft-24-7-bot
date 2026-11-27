@@ -1,7 +1,6 @@
 
 const mineflayer = require('mineflayer');
 const { pathfinder } = require('mineflayer-pathfinder');
-const autoAuth = require('mineflayer-auto-auth');
 
 // === CONFIGURATION ===
 const config = {
@@ -12,20 +11,13 @@ const config = {
 
   autoNightSkip: false,
   antiAfk: true,
-  antiAfkInterval: 60 * 1000,
-
-  password: process.env.MC_PASSWORD
+  antiAfkInterval: 60 * 1000
 };
 
 let reconnectTimer;
 let bot;
 
 function createBot() {
-  if (!config.password) {
-    console.error('ERROR: MC_PASSWORD environment variable is missing!');
-    process.exit(1);
-  }
-
   console.log('Connecting to Minecraft server...');
 
   bot = mineflayer.createBot({
@@ -37,12 +29,6 @@ function createBot() {
   });
 
   bot.loadPlugin(pathfinder);
-
-  // Auto authentication
-  bot.loadPlugin(autoAuth, {
-    password: config.password,
-    logging: false
-  });
 
   let afkInterval;
   let jumpTimeout;
@@ -58,34 +44,51 @@ function createBot() {
       }
     }, 2000);
 
-    // Anti-AFK
-    if (config.antiAfk) {
-      if (afkInterval) clearInterval(afkInterval);
-
-      afkInterval = setInterval(() => {
-        if (!bot.entity) return;
-
-        bot.setControlState('jump', true);
-
-        if (jumpTimeout) clearTimeout(jumpTimeout);
-
-        jumpTimeout = setTimeout(() => {
-          if (bot.entity) {
-            bot.setControlState('jump', false);
-          }
-        }, 500);
-
-        bot.look(Math.random() * Math.PI * 2, 0, true)
-          .catch(err => console.log('Look error:', err.message));
-
-      }, config.antiAfkInterval);
-    }
+    startAntiAfk();
   });
 
-  // === ANTI-AFK CLEANUP ===
+  // === ANTI-AFK ===
+  function startAntiAfk() {
+    if (!config.antiAfk || afkInterval) return;
+
+    afkInterval = setInterval(() => {
+      if (!bot.entity) return;
+
+      bot.setControlState('jump', true);
+
+      if (jumpTimeout) clearTimeout(jumpTimeout);
+
+      jumpTimeout = setTimeout(() => {
+        if (bot.entity) {
+          bot.setControlState('jump', false);
+        }
+      }, 500);
+
+      bot.look(
+        Math.random() * Math.PI * 2,
+        0,
+        true
+      ).catch(err => {
+        console.log('Look error:', err.message);
+      });
+
+    }, config.antiAfkInterval);
+  }
+
   function stopAntiAfk() {
-    if (afkInterval) clearInterval(afkInterval);
-    if (jumpTimeout) clearTimeout(jumpTimeout);
+    if (afkInterval) {
+      clearInterval(afkInterval);
+      afkInterval = null;
+    }
+
+    if (jumpTimeout) {
+      clearTimeout(jumpTimeout);
+      jumpTimeout = null;
+    }
+
+    if (bot.entity) {
+      bot.setControlState('jump', false);
+    }
   }
 
   // === AUTO-RESPAWN ===
@@ -120,18 +123,8 @@ function createBot() {
 
     if (message === ';start') {
       config.antiAfk = true;
+      startAntiAfk();
       bot.chat('Anti-AFK enabled.');
-
-      if (bot.entity && !afkInterval) {
-        afkInterval = setInterval(() => {
-          if (!bot.entity) return;
-          bot.setControlState('jump', true);
-
-          setTimeout(() => {
-            if (bot.entity) bot.setControlState('jump', false);
-          }, 500);
-        }, config.antiAfkInterval);
-      }
     }
 
     if (message === ';stop') {
