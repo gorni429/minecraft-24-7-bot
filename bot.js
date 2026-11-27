@@ -4,8 +4,8 @@ const { pathfinder } = require('mineflayer-pathfinder');
 
 // === CONFIGURATION ===
 const config = {
-  host: 'pyrteksmp.play.hosting',
-  port: 25930,
+  host: '216.75.75.48',
+  port: 63401,
   username: 'pyrteksmp',
   version: '1.21.3',
 
