@@ -41,7 +41,7 @@ function createBot() {
   // Auto authentication
   bot.loadPlugin(autoAuth, {
     password: config.password,
-    logging: true
+    logging: false
   });
 
   let afkInterval;
