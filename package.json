@@ -1,14 +1,14 @@
+
 {
   "name": "minecraft-online-bot",
   "version": "1.0.0",
-  "description": "A Minecraft bot that stays online 24/7, prevents AFK, and includes useful features.",
+  "description": "Minecraft 24/7 Bot",
   "main": "bot.js",
   "scripts": {
     "start": "node bot.js"
   },
   "dependencies": {
-    "mineflayer": "^4.16.0",
-    "mineflayer-auto-auth": "2.0.0",
-    "mineflayer-pathfinder": "^2.3.2"
+    "mineflayer": "^4.20.1",
+    "mineflayer-pathfinder": "^2.4.5"
   }
-} 
+}
